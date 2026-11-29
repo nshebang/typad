@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	  xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>typad</id>
+	<name>Typad</name>
+	<summary>Minimalistic Typst editor for Nextcloud</summary>
+	<description># Typad
+
+**A minimal, privacy-focused Typst editor for Nextcloud.**
+
+Typad brings a clean and focused document editing experience to Nextcloud, combining the simplicity of a minimalist interface with the power of Typst.
+
+Inspired by the design philosophy of [iced.rs](https://iced.rs), Typad features a lightweight, uncluttered interface designed to keep your attention on what matters: your documents.
+
+With a smooth editing experience and a native Typst compiler running on your server, Typad lets you write and preview your typeset documents without relying on an external compiler or service. It also features a visual bibliography (.bib) editor.
+
+Your documents stay within your Nextcloud environment, while Typad provides a streamlined workspace for writing, editing, and typesetting.</description>
+	<version>0.1.27</version>
+	<licence>AGPL-3.0-or-later</licence>
+	<author mail="navarro.on2@gmail.com" homepage="https://shebang.moe">Olivia Navarro</author>
+	<namespace>Typad</namespace>
+	<category>files</category>
+	<category>office</category>
+	<bugs>https://github.com/nshebang/typad</bugs>
+	<dependencies>
+		<nextcloud min-version="31" max-version="36"/>
+	</dependencies>
+	<navigations>
+		<navigation>
+			<id>typad</id>
+			<name>Typad</name>
+			<route>typad.page.index</route>
+			<icon>app.svg</icon>
+			<type>link</type>
+		</navigation>
+	</navigations>
+</info>

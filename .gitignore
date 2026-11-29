@@ -1,0 +1,21 @@
+/.idea/
+/*.iml
+
+/vendor/
+/vendor-bin/*/vendor/
+
+/.php-cs-fixer.cache
+/tests/.phpunit.cache
+
+/node_modules/
+/js/
+/css/
+/dist/
+
+# Bundled Typst compiler binary (55 MB) — downloaded by devdeploy.sh, not committed.
+/bin/
+
+/.claude/
+
+# This is because of my local deploy script (contains server credentials)
+/devdeploy.sh
