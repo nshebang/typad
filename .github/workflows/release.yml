@@ -10,7 +10,6 @@ permissions:
   contents: write
 
 env:
-  APP_ID: typad
   TYPST_VERSION: '0.15.1'
 
 jobs:
@@ -50,7 +49,7 @@ jobs:
 
       - name: Assemble the app package
         run: |
-          DIST="build/${APP_ID}"
+          DIST="build/typad"
           rm -rf build
           mkdir -p "${DIST}"
           rsync -a \
@@ -73,15 +72,15 @@ jobs:
 
       - name: Bundle Typst binaries (x86_64 + aarch64)
         run: |
-          mkdir -p "build/${APP_ID}/bin"
+          mkdir -p "build/typad/bin"
           for ARCH in x86_64 aarch64; do
             curl -sSL -o "/tmp/typst-${ARCH}.tar.xz" \
               "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${ARCH}-unknown-linux-musl.tar.xz"
             tar -xJf "/tmp/typst-${ARCH}.tar.xz" -C /tmp
-            cp "/tmp/typst-${ARCH}-unknown-linux-musl/typst" "build/${APP_ID}/bin/typst-${ARCH}"
+            cp "/tmp/typst-${ARCH}-unknown-linux-musl/typst" "build/typad/bin/typst-${ARCH}"
           done
           # The +x bit is essential: the PHP compiler executes these directly.
-          chmod 755 "build/${APP_ID}/bin/typst-x86_64" "build/${APP_ID}/bin/typst-aarch64"
+          chmod 755 "build/typad/bin/typst-x86_64" "build/typad/bin/typst-aarch64"
 
       - name: Set up Nextcloud (provides occ)
         uses: SMillerDev/nextcloud-actions/setup-nextcloud@9088c021dc5f30e36dba59229d00f601cf35a07f
@@ -96,26 +95,26 @@ jobs:
           APP_PUBLIC_CRT: ${{ secrets.APP_PUBLIC_CRT }}
         run: |
           mkdir -p "$HOME/.nextcloud/certificates"
-          printf '%s' "$APP_PRIVATE_KEY" > "$HOME/.nextcloud/certificates/${APP_ID}.key"
-          printf '%s' "$APP_PUBLIC_CRT" > "$HOME/.nextcloud/certificates/${APP_ID}.crt"
+          printf '%s' "$APP_PRIVATE_KEY" > "$HOME/.nextcloud/certificates/typad.key"
+          printf '%s' "$APP_PUBLIC_CRT" > "$HOME/.nextcloud/certificates/typad.crt"
           php ../server/occ integrity:sign-app \
-            --privateKey="$HOME/.nextcloud/certificates/${APP_ID}.key" \
-            --certificate="$HOME/.nextcloud/certificates/${APP_ID}.crt" \
-            --path="$GITHUB_WORKSPACE/build/${APP_ID}"
+            --privateKey="$HOME/.nextcloud/certificates/typad.key" \
+            --certificate="$HOME/.nextcloud/certificates/typad.crt" \
+            --path="$GITHUB_WORKSPACE/build/typad"
 
       - name: Create the release tarball
-        run: tar -czf "${APP_ID}.tar.gz" -C build "${APP_ID}"
+        run: tar -czf "typad.tar.gz" -C build "typad"
 
       - name: Upload tarball to GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
-          files: "${APP_ID}.tar.gz"
+          files: "typad.tar.gz"
 
       - name: Publish to Nextcloud App Store
         uses: R0Wi/nextcloud-appstore-push-action@669734a3b4fb1ff7a636ae6d5bf2c18fab10a4e0
         with:
-          app_name: ${{ env.APP_ID }}
+          app_name: typad
           appstore_token: ${{ secrets.APPSTORE_TOKEN }}
-          download_url: "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${APP_ID}.tar.gz"
+          download_url: "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/typad.tar.gz"
           app_private_key: ${{ secrets.APP_PRIVATE_KEY }}
           nightly: false
