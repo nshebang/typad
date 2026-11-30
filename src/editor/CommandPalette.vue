@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { getClient, getRootPath } from '@nextcloud/files/dav'
 import AppIcon from './AppIcon.vue'
 import { icons } from './icons'
@@ -24,6 +24,7 @@ const props = defineProps<{
 	editor: EditorHandle | null
 	actions: CommandActions
 	directory: string
+	canExport: boolean
 }>()
 
 const emit = defineEmits<{
@@ -52,19 +53,21 @@ const status = ref('')
 const inputEl = ref<HTMLInputElement | null>(null)
 const pathMatches = ref<Array<{ name: string; path: string; type: 'file' | 'directory' }>>([])
 
-const defs: CommandDef[] = [
+const defs = computed<CommandDef[]>(() => [
 	{ names: ['q', 'quit', 'close'], description: 'Close the current tab', hint: ':q', run: () => props.actions.closeTab() },
 	{ names: ['w', 'write', 'save'], description: 'Save the file', hint: ':w', run: () => props.actions.save() },
 	{ names: ['wq', 'x', 'exit'], description: 'Save and close the tab', hint: ':wq', run: () => props.actions.saveAndClose() },
 	{ names: ['e', 'edit', 'open', 'o'], description: 'Open a file (path relative to the current folder)', hint: ':e path', args: true, run: (arg) => (arg ? props.actions.openPath(arg) : props.actions.openFilePicker()) },
 	{ names: ['files', 'find', 'p'], description: 'Search files in the current folder', hint: ':files', run: () => props.actions.openFileSearch() },
-	{ names: ['export', 'pdf'], description: 'Export PDF and download', hint: ':export', run: () => props.actions.exportPdf() },
+	...(props.canExport
+		? [{ names: ['export', 'pdf'], description: 'Export PDF and download', hint: ':export', run: () => props.actions.exportPdf() }]
+		: []),
 	{ names: ['preview', 'toggle'], description: 'Toggle live preview', hint: ':preview', run: () => props.actions.togglePreview() },
 	{ names: ['settings', 'set', 'options'], description: 'Open settings', hint: ':settings', run: () => props.actions.openSettings() },
 	{ names: ['goto'], description: 'Go to a line (or just type :N)', hint: ':goto 12', args: true, run: (arg) => props.actions.gotoLine(Number(arg)) },
 	{ names: ['undo', 'u'], description: 'Undo the last change', hint: ':undo', run: () => props.actions.undo() },
 	{ names: ['redo', 'red'], description: 'Redo the last undone change', hint: ':redo', run: () => props.actions.redo() },
-]
+])
 
 function davPath(path: string): string {
 	const root = getRootPath().replace(/\/+$/, '')
@@ -111,7 +114,7 @@ function suggestions(): Suggestion[] {
 
 	const list: Suggestion[] = []
 	if (q === '') {
-		for (const def of defs) {
+		for (const def of defs.value) {
 			list.push({
 				label: def.hint,
 				description: def.description,
@@ -130,7 +133,7 @@ function suggestions(): Suggestion[] {
 	if (/^\d+$/.test(q)) {
 		list.push({ label: `:${q}`, description: 'Go to line', run: () => { props.actions.gotoLine(Number(q)); emit('close') }, completion: null })
 	}
-	for (const def of defs) {
+	for (const def of defs.value) {
 		if (def.names.some((name) => name.startsWith(q))) {
 			list.push({
 				label: def.hint,
@@ -164,7 +167,7 @@ function tryExecute(input: string): boolean {
 		emit('close')
 		return true
 	}
-	const def = defs.find((candidate) => candidate.names.includes(input))
+	const def = defs.value.find((candidate) => candidate.names.includes(input))
 	if (def) {
 		def.run('')
 		emit('close')

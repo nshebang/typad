@@ -27,16 +27,49 @@ class TypstService {
 		return $this->compile($source, 'svg', $files);
 	}
 
-	/** Locate the bundled binary, falling back to a system-installed `typst`. */
+	/**
+	 * Locate the bundled binary for this server's architecture, falling back
+	 * to a system-installed `typst`.
+	 *
+	 * The app ships two native binaries, `bin/typst-x86_64` and
+	 * `bin/typst-aarch64`; the right one is picked at runtime because a
+	 * single Linux build won't run on every server.
+	 */
 	private function getBinary(): string {
-		$bundled = dirname(__DIR__, 2) . '/bin/typst';
-		if (is_file($bundled)) {
-			// docker cp may not preserve the executable bit.
-			@chmod($bundled, 0755);
-			return $bundled;
+		$binDir = dirname(__DIR__, 2) . '/bin';
+		$arch = $this->detectArchitecture();
+
+		if ($arch !== null) {
+			$bundled = $binDir . '/typst-' . $arch;
+			if (is_file($bundled)) {
+				// docker cp may not preserve the executable bit.
+				@chmod($bundled, 0755);
+				return $bundled;
+			}
+		}
+
+		// Architecture-agnostic fallback (e.g. an older local dev checkout).
+		$generic = $binDir . '/typst';
+		if (is_file($generic)) {
+			@chmod($generic, 0755);
+			return $generic;
 		}
 
 		return 'typst';
+	}
+
+	/**
+	 * Map PHP's machine name (the `uname -m` equivalent) to one of the two
+	 * bundled architectures, or null when we don't ship a binary for it.
+	 */
+	private function detectArchitecture(): ?string {
+		$machine = strtolower((string) php_uname('m'));
+
+		return match ($machine) {
+			'x86_64', 'amd64' => 'x86_64',
+			'aarch64', 'arm64' => 'aarch64',
+			default => null,
+		};
 	}
 
 	/** @param list<array{name: string, content: string, binary?: bool}> $files */

@@ -67,9 +67,9 @@ function onDrop(targetId: string) {
 				<button role="menuitem" :disabled="!activeTab" @click="run('save-as')">Save as…</button>
 				<button role="menuitem" :disabled="!activeTab" @click="run('download')">Download</button>
 				<div class="menu__sep" />
-				<button role="menuitem" :disabled="!activeTab" @click="run('export-as')">Export as "{{ activeTab?.name?.replace(/\.(typ|bib|md)$/i, '') }}.pdf"</button>
-				<button role="menuitem" :disabled="!activeTab" @click="run('export-to')">Export to PDF…</button>
-				<button role="menuitem" :disabled="!activeTab" @click="run('export-download')">Export and download PDF</button>
+				<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-as')">Export as "{{ activeTab?.name?.replace(/\.(typ|bib|md)$/i, '') }}.pdf"</button>
+				<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-to')">Export to PDF…</button>
+				<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-download')">Export and download PDF</button>
 				<div class="menu__sep" />
 				<button role="menuitem" @click="run('reset-zoom')">Reset zoom</button>
 				<button role="menuitem" @click="run('settings')">Settings</button>

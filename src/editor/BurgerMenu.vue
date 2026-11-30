@@ -39,9 +39,9 @@ function run(action: 'open' | 'save' | 'save-as' | 'download' | 'export-as' | 'e
 		<button role="menuitem" :disabled="!activeTab" @click="run('save-as')">Save as…</button>
 		<button role="menuitem" :disabled="!activeTab" @click="run('download')">Download</button>
 		<div class="burger-menu__sep" />
-		<button role="menuitem" :disabled="!activeTab" @click="run('export-as')">Export as "{{ activeTab?.name?.replace(/\.(typ|bib|md)$/i, '') }}.pdf"</button>
-		<button role="menuitem" :disabled="!activeTab" @click="run('export-to')">Export to PDF…</button>
-		<button role="menuitem" :disabled="!activeTab" @click="run('export-download')">Export and download PDF</button>
+		<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-as')">Export as "{{ activeTab?.name?.replace(/\.(typ|bib|md)$/i, '') }}.pdf"</button>
+		<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-to')">Export to PDF…</button>
+		<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-download')">Export and download PDF</button>
 		<div class="burger-menu__sep" />
 		<button role="menuitem" @click="run('reset-zoom')">Reset zoom</button>
 		<button role="menuitem" @click="run('settings')">Settings</button>
@@ -55,7 +55,7 @@ function run(action: 'open' | 'save' | 'save-as' | 'download' | 'export-as' | 'e
 	left: 8px;
 	z-index: 10000;
 	min-width: 220px;
-	padding: 1px;
+	padding: px;
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
 	border-radius: 8px;

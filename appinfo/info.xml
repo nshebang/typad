@@ -15,7 +15,7 @@ Inspired by the design philosophy of [iced.rs](https://iced.rs), Typad features 
 With a smooth editing experience and a native Typst compiler running on your server, Typad lets you write and preview your typeset documents without relying on an external compiler or service. It also features a visual bibliography (.bib) editor.
 
 Your documents stay within your Nextcloud environment, while Typad provides a streamlined workspace for writing, editing, and typesetting.</description>
-	<version>0.1.27</version>
+	<version>0.1.29</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author mail="navarro.on2@gmail.com" homepage="https://shebang.moe">Olivia Navarro</author>
 	<namespace>Typad</namespace>

@@ -50,6 +50,8 @@ const canPreview = computed(() => {
 	return kind === 'typ' || kind === 'bib' || kind === 'markdown'
 })
 
+const canExport = computed(() => activeTab.value?.kind === 'typ')
+
 const currentDirectory = computed(() => {
 	const path = activeTab.value?.path ?? ''
 	const idx = path.lastIndexOf('/')
@@ -213,12 +215,13 @@ async function compileAndSave(name: string): Promise<void> {
 
 async function exportPdf(): Promise<void> {
 	const tab = activeTab.value
-	if (tab) { await compileAndDownload(pdfBasename(tab)) }
+	if (!tab || tab.kind !== 'typ') { return }
+	await compileAndDownload(pdfBasename(tab))
 }
 
 async function exportPdfAs(): Promise<void> {
 	const tab = activeTab.value
-	if (!tab) { return }
+	if (!tab || tab.kind !== 'typ') { return }
 	const name = window.prompt('PDF filename:', pdfBasename(tab))
 	if (!name) { return }
 	await compileAndDownload(name.endsWith('.pdf') ? name : `${name}.pdf`)
@@ -226,7 +229,8 @@ async function exportPdfAs(): Promise<void> {
 
 async function exportAsBasename(): Promise<void> {
 	const tab = activeTab.value
-	if (tab) { await compileAndSave(pdfBasename(tab)) }
+	if (!tab || tab.kind !== 'typ') { return }
+	await compileAndSave(pdfBasename(tab))
 }
 
 function onCompileError(message: string): void {
@@ -466,6 +470,7 @@ onBeforeUnmount(() => {
 					<div class="typad__main">
 						<div class="typad__source">
 							<Editor
+								:key="activeTab.id"
 								ref="editorRef"
 								:model-value="activeTab.content"
 								:kind="activeTab.kind"
@@ -522,6 +527,7 @@ onBeforeUnmount(() => {
 					:editor="editorRef"
 					:actions="commandActions"
 					:directory="currentDirectory"
+					:can-export="canExport"
 					@vim-search="openVimSearch"
 					@close="closeCommandPalette" />
 				<VimSearchPanel
