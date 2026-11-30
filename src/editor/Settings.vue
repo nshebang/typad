@@ -155,7 +155,7 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 
 				<section v-else class="settings__section">
 					<dl class="about">
-						<dt>Typad version</dt><dd>0.1.0</dd>
+						<dt>Typad version</dt><dd>1.0.0</dd>
 						<dt>Typst compiler</dt><dd>0.15.1 (native)</dd>
 						<dt>Repository</dt><dd><a href="https://github.com/nshebang/typad" target="_blank" rel="noreferrer">github.com/nshebang/typad</a></dd>
 						<dt>Compiler type</dt><dd>Native server binary</dd>
