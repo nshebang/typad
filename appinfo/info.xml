@@ -1,37 +1,79 @@
+
 <?xml version="1.0"?>
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	  xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
-	<id>typad</id>
-	<name>Typad</name>
-	<summary>Minimalistic Typst editor for Nextcloud</summary>
-	<description># Typad
+      xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 
-**A minimal, privacy-focused Typst editor for Nextcloud.**
+    <id>typad</id>
+    <name>Typad</name>
 
-Typad brings a clean and focused document editing experience to Nextcloud, combining the simplicity of a minimalist interface with the power of Typst.
+    <summary>A focused Typst workspace for academic writing</summary>
 
-Inspired by the design philosophy of [iced.rs](https://iced.rs), Typad features a lightweight, uncluttered interface designed to keep your attention on what matters: your documents.
+    <description><![CDATA[
+# Typad
 
-With a smooth editing experience and a native Typst compiler running on your server, Typad lets you write and preview your typeset documents without relying on an external compiler or service. It also features a visual bibliography (.bib) editor.
+**A focused Typst workspace for academic writing in Nextcloud.**
 
-Your documents stay within your Nextcloud environment, while Typad provides a streamlined workspace for writing, editing, and typesetting.</description>
-	<version>0.1.29</version>
-	<licence>AGPL-3.0-or-later</licence>
-	<author mail="navarro.on2@gmail.com" homepage="https://shebang.moe">Olivia Navarro</author>
-	<namespace>Typad</namespace>
-	<category>files</category>
-	<category>office</category>
-	<bugs>https://github.com/nshebang/typad</bugs>
-	<dependencies>
-		<nextcloud min-version="31" max-version="36"/>
-	</dependencies>
-	<navigations>
-		<navigation>
-			<id>typad</id>
-			<name>Typad</name>
-			<route>typad.page.index</route>
-			<icon>app.svg</icon>
-			<type>link</type>
-		</navigation>
-	</navigations>
+Typad brings a dedicated scientific writing environment to Nextcloud, combining a minimalist editor with the power of [Typst](https://typst.app/).
+
+Designed for students, researchers, and academics, Typad lets you write, edit, cite, and typeset technical and academic documents directly within your Nextcloud environment.
+
+## Features
+
+- **Typst editor** — Write and edit `.typ` documents in a focused workspace.
+- **Text editor** — Edit plain text and other text-based files.
+- **Visual bibliography editor** — Create and manage `.bib` bibliography files.
+- **Visual citation inserter** — Insert and manage citations without manually writing citation syntax.
+- **Vim mode** — Use familiar Vim-style editing commands and navigation.
+- **Server-side compilation** — Compile Typst documents to PDF using a native Typst compiler running on your Nextcloud server.
+- **Privacy-focused workflow** — Your documents and compilation process remain within your own Nextcloud environment, without relying on an external compilation service.
+
+## Requirements
+
+Typad requires a compatible Nextcloud server and a server-side Typst compiler for PDF compilation.
+
+See the project repository for installation instructions and compatibility details.
+
+## Project
+
+Typad is open source and available under the AGPL-3.0-or-later license.
+    ]]></description>
+
+    <version>1.0.0</version>
+    <licence>AGPL-3.0-or-later</licence>
+
+    <author mail="burocracia@shebang.moe"
+            homepage="https://shebang.moe">Olivia Navarro</author>
+
+    <namespace>Typad</namespace>
+
+    <category>files</category>
+    <category>office</category>
+
+    <website>https://github.com/nshebang/typad</website>
+    <repository>https://github.com/nshebang/typad</repository>
+    <bugs>https://github.com/nshebang/typad/issues</bugs>
+
+    <screenshot>https://owncloud.mundoborrego.com/s/FGrC8HnBkzsniJ6/download</screenshot>
+    <screenshot>https://owncloud.mundoborrego.com/s/imn8gWBFJbBeJTQ/download</screenshot>
+    <screenshot>https://owncloud.mundoborrego.com/s/pJRaHrgbK2qXzKR/download</screenshot>
+    <screenshot>https://owncloud.mundoborrego.com/s/9GSKRfycL5mWiKz/download</screenshot>
+    <screenshot>https://owncloud.mundoborrego.com/s/LFgAB89i4pwBNM8/download</screenshot>
+    <screenshot>https://owncloud.mundoborrego.com/s/td4ssnx3yfTwR3b/download</screenshot>
+
+    <dependencies>
+        <nextcloud min-version="31" max-version="36"/>
+    </dependencies>
+
+    <navigations>
+        <navigation>
+            <id>typad</id>
+            <name>Typad</name>
+            <route>typad.page.index</route>
+            <icon>app.svg</icon>
+            <type>link</type>
+        </navigation>
+    </navigations>
+
+	<donation title="Support Typad on Ko-fi"
+			type="other">https://ko-fi.com/shebangmoe</donation>
 </info>
