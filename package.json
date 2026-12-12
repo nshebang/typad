@@ -31,7 +31,7 @@
     "@nextcloud/dialogs": "^8.0.0",
     "@nextcloud/files": "^4.1.1",
     "@nextcloud/router": "^3.2.0",
-    "@nextcloud/vue": "^9.8.2",
+    "@nextcloud/vue": "^9.15.0",
     "@replit/codemirror-vim": "^6.4.0",
     "codemirror": "^6.0.2",
     "vue": "^3.5.35"
