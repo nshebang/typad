@@ -4,13 +4,12 @@
  * Runs the @jsfi/typst-wasm compiler (Typst 0.15.1, the same version as
  * Typad's native compiler) inside a same-origin Web Worker. The WASM module
  * and Typst's default fonts are self-hosted static assets under
- * js/typst-assets/ (copied from node_modules at build time) — no CDN, no
- * network access, no disk access: the compiler works on an in-memory
- * project only.
+ * js/typst-assets/ (copied from node_modules at build time). Admin-uploaded
+ * fonts are fetched from the app's own download endpoint on the same
+ * Nextcloud instance and registered with the compiler too. No CDN, no disk
+ * access: the compiler works on an in-memory project only.
  *
  * Prototype limitations:
- * - administrator-uploaded fonts are not available (only Typst's default
- *   fonts shipped with @jsfi/typst-wasm)
  * - Typst Universe packages are not supported
  *
  * Project files arrive with paths relative to the main document's directory
@@ -28,12 +27,21 @@ interface CompileFileMessage {
 	binary: boolean
 }
 
+interface AdminFontMessage {
+	name: string
+	size: number
+	url: string
+}
+
 interface CompileRequestMessage {
 	id: number
 	type: 'compile'
 	format: 'svg' | 'pdf'
 	source: string
 	files: CompileFileMessage[]
+	adminFonts?: AdminFontMessage[]
+	requestToken?: string
+	fontsRevision?: number
 }
 
 interface PlainDiagnostic {
@@ -55,28 +63,107 @@ const ctx = self as unknown as {
 }
 
 let addedPaths: string[] = []
-let readyPromise: Promise<Compiler> | null = null
+let compiler: Compiler | null = null
+let compilerKey: string | null = null
+let wasmReady: Promise<void> | null = null
+let defaultFonts: Promise<Uint8Array[]> | null = null
 
-/** Load the WASM module and default fonts once, then reuse the compiler. */
-function ensureReady(): Promise<Compiler> {
-	if (readyPromise === null) {
-		readyPromise = (async () => {
+function ensureWasm(): Promise<void> {
+	if (wasmReady === null) {
+		wasmReady = (async () => {
 			// Fetch bytes and instantiate directly: no streaming, so the
 			// result does not depend on the server's WASM MIME type.
 			const wasmResponse = await fetch(new URL('typst_wasm_bg.wasm', ASSET_BASE))
 			const wasmBytes = await wasmResponse.arrayBuffer()
 			await init({ module_or_path: wasmBytes })
+		})()
+		wasmReady.catch(() => {
+			wasmReady = null
+		})
+	}
+	return wasmReady
+}
 
-			const instance = new Compiler()
+function loadDefaultFonts(): Promise<Uint8Array[]> {
+	if (defaultFonts === null) {
+		defaultFonts = (async () => {
+			const loaded: Uint8Array[] = []
 			for (const name of fontNames) {
 				const fontResponse = await fetch(new URL(`fonts/${name}`, ASSET_BASE))
-				const fontBytes = await fontResponse.arrayBuffer()
-				instance.addFont(new Uint8Array(fontBytes))
+				if (!fontResponse.ok) {
+					throw new Error(`Could not load default font ${name} (HTTP ${fontResponse.status})`)
+				}
+				loaded.push(new Uint8Array(await fontResponse.arrayBuffer()))
 			}
-			return instance
+			return loaded
 		})()
+		defaultFonts.catch(() => {
+			defaultFonts = null
+		})
 	}
-	return readyPromise
+	return defaultFonts
+}
+
+async function loadAdminFonts(fonts: AdminFontMessage[], requestToken: string): Promise<Uint8Array[]> {
+	const loaded: Uint8Array[] = []
+	for (const font of fonts) {
+		try {
+			const fontResponse = await fetch(font.url, {
+				headers: requestToken !== '' ? { requesttoken: requestToken } : {},
+			})
+			if (!fontResponse.ok) {
+				throw new Error(`HTTP ${fontResponse.status}`)
+			}
+			loaded.push(new Uint8Array(await fontResponse.arrayBuffer()))
+		} catch (error) {
+			console.warn(
+				`[typst-worker] could not load admin font "${font.name}": `
+				+ (error instanceof Error ? error.message : String(error)),
+			)
+		}
+	}
+	return loaded
+}
+
+function fontManifestKey(fonts: AdminFontMessage[], revision: number): string {
+	return `${revision}|` + fonts.map((font) => `${font.name}:${font.size}`).join('|')
+}
+
+/**
+ * Load the WASM module and fonts once, then reuse the compiler until the
+ * admin font manifest changes, in which case it is rebuilt.
+ */
+async function ensureReady(
+	fonts: AdminFontMessage[],
+	requestToken: string,
+	revision: number,
+): Promise<Compiler> {
+	const key = fontManifestKey(fonts, revision)
+	if (compiler !== null && compilerKey === key) {
+		return compiler
+	}
+
+	await ensureWasm()
+	const instance = new Compiler()
+	try {
+		for (const bytes of await loadDefaultFonts()) {
+			instance.addFont(bytes)
+		}
+		for (const bytes of await loadAdminFonts(fonts, requestToken)) {
+			instance.addFont(bytes)
+		}
+	} catch (error) {
+		instance.free()
+		throw error
+	}
+
+	if (compiler !== null) {
+		compiler.free()
+	}
+	compiler = instance
+	compilerKey = key
+	addedPaths = []
+	return compiler
 }
 
 function decodeFile(file: CompileFileMessage): Uint8Array {
@@ -138,10 +225,18 @@ function formatDiagnostics(diagnostics: PlainDiagnostic[]): string {
 		.join('\n')
 }
 
-ctx.onmessage = async (event: MessageEvent<CompileRequestMessage>) => {
-	const { id, format, source, files } = event.data
+async function handleCompile(data: CompileRequestMessage): Promise<void> {
+	const {
+		id,
+		format,
+		source,
+		files,
+		adminFonts = [],
+		requestToken = '',
+		fontsRevision = 0,
+	} = data
 	try {
-		const instance = await ensureReady()
+		const instance = await ensureReady(adminFonts, requestToken, fontsRevision)
 
 		// Reset the in-memory project to this document's file set.
 		for (const path of addedPaths) {
@@ -194,4 +289,10 @@ ctx.onmessage = async (event: MessageEvent<CompileRequestMessage>) => {
 			error: error instanceof Error ? error.message : String(error),
 		})
 	}
+}
+
+let queue: Promise<void> = Promise.resolve()
+ctx.onmessage = (event: MessageEvent<CompileRequestMessage>) => {
+	// Serialize compilations so a compiler rebuild never races with a compile.
+	queue = queue.then(() => handleCompile(event.data))
 }

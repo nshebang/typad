@@ -53,6 +53,19 @@ class FontService {
 		return $fonts;
 	}
 
+	/** Read a stored font's bytes, or null when it does not exist. */
+	public function read(string $name): ?string {
+		$name = $this->sanitizeName($name);
+		if ($name === '') {
+			return null;
+		}
+		$folder = $this->getFontsFolder();
+		if (!$folder->fileExists($name)) {
+			return null;
+		}
+		return $folder->getFile($name)->getContent();
+	}
+
 	/**
 	 * Write every stored font into $dir (one file at a time) and return the
 	 * number of fonts written. $dir is created only when there are fonts.

@@ -173,8 +173,8 @@ const COMPILE_MODE_OPTIONS: Array<{ value: 'native' | 'browser'; label: string }
 						<span class="field__hint">
 							Server-side compiles with the native Typst binary on your Nextcloud
 							server (default). Browser-side compiles with Typst WebAssembly in a
-							worker on this device — experimental, with a flat project loader, no
-							admin fonts and no Typst Universe packages.
+							worker on this device — experimental, without Typst Universe
+							packages.
 						</span>
 					</div>
 

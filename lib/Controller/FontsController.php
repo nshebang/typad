@@ -10,16 +10,18 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserSession;
 
 /**
- * Lists, uploads and removes system fonts for the Typst compiler.
+ * Lists, downloads, uploads and removes system fonts for the Typst compiler.
  *
- * Listing is open to any logged-in user (so the frontend can decide whether to
- * show the admin-only tab); uploading and deleting require an administrator.
+ * Listing and downloading are open to any logged-in user (the browser-side
+ * compiler also needs the fonts); uploading and deleting require an
+ * administrator.
  *
  * @psalm-suppress UnusedClass
  */
@@ -38,6 +40,33 @@ class FontsController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/fonts')]
 	public function index(): JSONResponse {
 		return $this->response();
+	}
+
+	/**
+	 * Download a stored font's raw bytes (used by the browser-side compiler).
+	 *
+	 * Served through a controller instead of a static URL because the fonts
+	 * live in app-data and Nextcloud's .htaccess blocks .ttf/.otf directly.
+	 */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/fonts/download')]
+	public function download(): DataDownloadResponse|JSONResponse {
+		$name = (string)$this->request->getParam('name', '');
+		if ($name === '') {
+			return $this->badRequest('No font name provided');
+		}
+
+		$content = $this->fonts->read($name);
+		if ($content === null) {
+			return new JSONResponse(
+				['ok' => false, 'error' => 'Font not found'],
+				Http::STATUS_NOT_FOUND,
+			);
+		}
+
+		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+		$contentType = $extension === 'otf' ? 'font/otf' : 'font/ttf';
+		return new DataDownloadResponse($content, basename($name), $contentType);
 	}
 
 	#[FrontpageRoute(verb: 'POST', url: '/fonts')]

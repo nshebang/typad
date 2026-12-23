@@ -4,6 +4,7 @@ import AppIcon from './AppIcon.vue'
 import { errorMessage } from './errors'
 import { deleteSystemFont, fetchSystemFonts, uploadSystemFont, type SystemFont } from './fonts'
 import { icons } from './icons'
+import { reloadBrowserFonts } from './typstBrowser'
 
 const fonts = ref<SystemFont[]>([])
 const admin = ref(false)
@@ -46,6 +47,7 @@ async function onFile(event: Event): Promise<void> {
 	try {
 		const data = await uploadSystemFont(file)
 		fonts.value = data.fonts
+		reloadBrowserFonts()
 	} catch (e) {
 		error.value = errorMessage(e)
 	} finally {
@@ -60,6 +62,7 @@ async function remove(name: string): Promise<void> {
 	try {
 		const data = await deleteSystemFont(name)
 		fonts.value = data.fonts
+		reloadBrowserFonts()
 	} catch (e) {
 		error.value = errorMessage(e)
 	} finally {
