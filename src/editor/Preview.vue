@@ -25,24 +25,59 @@ const html = ref('')
 const loading = ref(false)
 const error = ref('')
 let timer: number | undefined
+let generation = 0
+let compiling = false
+let queued = false
 
 async function compileTypst(): Promise<void> {
+	if (compiling) {
+		queued = true
+		return
+	}
+	compiling = true
+	queued = false
 	loading.value = true
 	error.value = ''
+	const currentGeneration = generation
+	const source = props.source
 	try {
-		const files = await readProjectFiles(props.directory, props.mainName)
-		svg.value = await compileTypstToSvg(props.source, files)
+		const files = await readProjectFiles(source, props.directory, props.mainName)
+		const result = await compileTypstToSvg(source, files)
+		if (currentGeneration !== generation) {
+			return
+		}
+		svg.value = result
 	} catch (err) {
+		if (currentGeneration !== generation) {
+			return
+		}
 		const message = errorMessage(err)
 		error.value = message
 		emit('error', message)
 	} finally {
-		loading.value = false
+		compiling = false
+		if (queued) {
+			queued = false
+			window.clearTimeout(timer)
+			if (
+				props.visible
+				&& preferences.livePreview
+				&& props.kind === 'typ'
+				&& props.source.trim() !== ''
+			) {
+				void compileTypst()
+			} else {
+				loading.value = false
+			}
+		} else {
+			loading.value = false
+		}
 	}
 }
 
 function refresh(): void {
 	window.clearTimeout(timer)
+	generation++
 	svg.value = ''
 	html.value = ''
 	error.value = ''
@@ -67,12 +102,17 @@ watch(
 		() => props.source,
 		() => props.visible,
 		() => preferences.livePreview,
+		() => props.directory,
+		() => props.mainName,
 	],
 	refresh,
 	{ immediate: true },
 )
 
-onBeforeUnmount(() => window.clearTimeout(timer))
+onBeforeUnmount(() => {
+	window.clearTimeout(timer)
+	generation++
+})
 </script>
 
 <template>

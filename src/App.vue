@@ -232,7 +232,7 @@ async function compileCurrent(
 	}
 	compiling.value = true
 	try {
-		const files = await readProjectFiles(currentDirectory.value, tab.name)
+		const files = await readProjectFiles(tab.content, currentDirectory.value, tab.name)
 		const pdf = await compileTypstToPdf(tab.content, files)
 		await onSuccess(pdf)
 	} catch (error) {
