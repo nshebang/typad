@@ -75,10 +75,14 @@ function workerScriptUrl(): string {
 			OC?: { filePath?: (app: string, type: string, file: string) => string }
 		}
 	).OC
-	if (oc?.filePath) {
-		return oc.filePath('typad', '', 'js/typad-typst-worker.mjs')
-	}
-	return '/apps/typad/js/typad-typst-worker.mjs'
+	const path = oc?.filePath
+		? oc.filePath('typad', '', 'js/typad-typst-worker.mjs')
+		: '/apps/typad/js/typad-typst-worker.mjs'
+	// OC.filePath has no cache-buster; Nextcloud caches static files for months.
+	const version = typeof __TYPAD_WORKER_VERSION__ !== 'undefined'
+		? __TYPAD_WORKER_VERSION__
+		: ''
+	return version !== '' ? `${path}?v=${encodeURIComponent(version)}` : path
 }
 
 /** Whether browser-side compilation is active for this page load. */

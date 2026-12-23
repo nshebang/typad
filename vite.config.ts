@@ -1,10 +1,24 @@
 import { createAppConfig } from '@nextcloud/vite-config'
-import { copyFileSync, mkdirSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
 const FONT_MANIFEST_ID = 'virtual:typst-font-manifest'
 const RESOLVED_FONT_MANIFEST_ID = '\0' + FONT_MANIFEST_ID
+
+/**
+ * Content hash of the browser compiler worker and its font assets, embedded
+ * in the main bundle and appended as a query string to the worker URL so an
+ * updated worker is not served from Nextcloud's long-lived static cache.
+ */
+function workerVersion(): string {
+	const hash = createHash('sha256')
+	hash.update(readFileSync(resolve('src/editor/typstWorker.ts')))
+	hash.update(readFileSync(resolve('node_modules/@jsfi/typst-wasm/package.json')))
+	hash.update(JSON.stringify(listFontFiles()))
+	return hash.digest('hex').slice(0, 12)
+}
 
 function listFontFiles(): string[] {
 	return readdirSync(resolve('node_modules/@jsfi/typst-wasm/fonts')).filter((name) =>
@@ -74,6 +88,9 @@ export default createAppConfig(
 		thirdPartyLicense: false,
 		config: {
 			plugins: [typstWasmAssets()],
+			define: {
+				__TYPAD_WORKER_VERSION__: JSON.stringify(workerVersion()),
+			},
 		},
 	},
 )
