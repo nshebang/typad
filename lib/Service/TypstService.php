@@ -7,9 +7,9 @@ namespace OCA\Typad\Service;
 /**
  * Compiles Typst sources with a native `typst` binary.
  *
- * The document and its sibling files (bibliographies, styles, images, other
- * .typ files) are compiled on the Nextcloud server itself — nothing leaves
- * the user's own instance.
+ * The document and its project files (bibliographies, styles, images, other
+ * .typ files, including files in subdirectories) are compiled on the
+ * Nextcloud server itself — nothing leaves the user's own instance.
  */
 class TypstService {
 	/** @psalm-suppress PossiblyUnusedMethod */
@@ -117,8 +117,8 @@ class TypstService {
 	/** @param list<array{name: string, content: string, binary?: bool}> $files */
 	private function writeProjectFiles(string $workDir, array $files): void {
 		foreach ($files as $file) {
-			$name = basename($file['name'] ?? '');
-			if ($name === '' || $name === 'main.typ') {
+			$name = $this->safeRelativePath($file['name'] ?? '');
+			if ($name === null || $name === 'main.typ') {
 				continue;
 			}
 			$content = $file['content'] ?? '';
@@ -126,8 +126,32 @@ class TypstService {
 				$decoded = base64_decode($content, true);
 				$content = $decoded === false ? '' : $decoded;
 			}
-			file_put_contents($workDir . '/' . $name, $content);
+			$target = $workDir . '/' . $name;
+			$parent = dirname($target);
+			if (!is_dir($parent) && !mkdir($parent, 0700, true) && !is_dir($parent)) {
+				continue;
+			}
+			file_put_contents($target, $content);
 		}
+	}
+
+	/**
+	 * Normalize a client-supplied project file path relative to the work
+	 * directory. Returns null for unsafe names: empty, absolute, or
+	 * containing '', '.' or '..' segments (path traversal protection).
+	 */
+	private function safeRelativePath(string $name): ?string {
+		$name = str_replace('\\', '/', $name);
+		if ($name === '' || str_starts_with($name, '/')) {
+			return null;
+		}
+		$parts = explode('/', $name);
+		foreach ($parts as $part) {
+			if ($part === '' || $part === '.' || $part === '..') {
+				return null;
+			}
+		}
+		return implode('/', $parts);
 	}
 
 	private function buildCommand(

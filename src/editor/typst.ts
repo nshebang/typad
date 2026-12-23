@@ -21,7 +21,8 @@ import {
 } from './typstBrowser'
 
 export interface CompileFile {
-	/** File name (basename), relative to the main document. */
+	/** Path relative to the main document's directory, '/' separators
+	 *  (e.g. 'refs.bib' or 'chapters/one.typ'). */
 	name: string
 	/** Text content, or base64 for binary files. */
 	content: string

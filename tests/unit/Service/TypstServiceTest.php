@@ -77,12 +77,51 @@ final class TypstServiceTest extends TestCase {
 		$this->assertStringStartsWith('%PDF-', $pdf);
 	}
 
-	public function testSiblingNamesCannotEscapeTheWorkDirectory(): void {
-		$pdf = $this->typst->compileToPdf('#include "escape.typ"', [
-			['name' => '../../escape.typ', 'content' => '= Escaped', 'binary' => false],
+	public function testCompilesWithNestedProjectFiles(): void {
+		$pdf = $this->typst->compileToPdf('#include "chapters/one.typ"', [
+			['name' => 'chapters/one.typ', 'content' => '= Chapter one', 'binary' => false],
 		]);
 
 		$this->assertStringStartsWith('%PDF-', $pdf);
+	}
+
+	public function testCompilesWithNestedBinaryFiles(): void {
+		$pdf = $this->typst->compileToPdf(
+			"#let note = read(\"data/note.txt\")\n#assert(note == \"Hello\")",
+			[
+				['name' => 'data/note.txt', 'content' => base64_encode('Hello'), 'binary' => true],
+			],
+		);
+
+		$this->assertStringStartsWith('%PDF-', $pdf);
+	}
+
+	public function testNestedMainTypDoesNotOverwriteTheSource(): void {
+		$pdf = $this->typst->compileToPdf('#include "chapters/main.typ"', [
+			['name' => 'chapters/main.typ', 'content' => '= Nested main', 'binary' => false],
+			['name' => 'main.typ', 'content' => '#let broken =', 'binary' => false],
+		]);
+
+		$this->assertStringStartsWith('%PDF-', $pdf);
+	}
+
+	public function testSiblingNamesCannotEscapeTheWorkDirectory(): void {
+		// Unsafe names are rejected outright, so the include cannot resolve.
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('file not found');
+
+		$this->typst->compileToPdf('#include "escape.typ"', [
+			['name' => '../../escape.typ', 'content' => '= Escaped', 'binary' => false],
+		]);
+	}
+
+	public function testAbsoluteSiblingNamesAreRejected(): void {
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('file not found');
+
+		$this->typst->compileToPdf('#include "abs.typ"', [
+			['name' => '/abs.typ', 'content' => '= Absolute', 'binary' => false],
+		]);
 	}
 
 	public function testCompilationCannotReadFilesOutsideTheRoot(): void {
