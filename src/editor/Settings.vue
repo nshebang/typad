@@ -223,7 +223,7 @@ const COMPILE_MODE_OPTIONS: Array<{ value: 'native' | 'browser'; label: string }
 				<section v-else class="settings__section">
 					<dl class="about">
 						<dt>Typad version</dt>
-						<dd>1.0.0</dd>
+						<dd>1.1.0</dd>
 						<dt>Typst compiler</dt>
 						<dd>
 							0.15.1 ({{ preferences.compileMode === 'browser' ? 'WebAssembly, browser-side' : 'native, server-side' }})
