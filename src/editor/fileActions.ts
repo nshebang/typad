@@ -1,6 +1,7 @@
 import { registerFileAction } from '@nextcloud/files'
 import type { IFileAction, INode } from '@nextcloud/files'
 import { generateUrl } from '@nextcloud/router'
+import { normalizeExtension } from './fileTypes'
 
 const OPEN_ICON_SVG = [
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"',
@@ -11,7 +12,7 @@ const OPEN_ICON_SVG = [
 ].join('')
 
 function isTypstFile(node: INode): boolean {
-	return node.type === 'file' && node.extension === 'typ'
+	return node.type === 'file' && normalizeExtension(node.extension) === 'typ'
 }
 
 /**

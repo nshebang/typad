@@ -6,6 +6,7 @@
 import { DefaultType, registerFileAction } from '@nextcloud/files'
 import type { IFileAction, INode } from '@nextcloud/files'
 import { generateUrl } from '@nextcloud/router'
+import { normalizeExtension } from './editor/fileTypes'
 
 const OPEN_ICON_SVG = [
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"',
@@ -16,8 +17,9 @@ const OPEN_ICON_SVG = [
 ].join('')
 
 function isSupported(node: INode): boolean {
+	const ext = normalizeExtension(node.extension)
 	return String(node.type) === 'file'
-		&& (node.extension === 'typ' || node.extension === 'bib')
+		&& (ext === 'typ' || ext === 'bib')
 }
 
 function getAction(): IFileAction {

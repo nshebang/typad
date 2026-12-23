@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectKind } from '../../../src/editor/fileTypes'
+import { detectKind, normalizeExtension } from '../../../src/editor/fileTypes'
 
 describe('detectKind', () => {
 	it('detects Typst and BibTeX files', () => {
@@ -37,5 +37,32 @@ describe('detectKind', () => {
 	it('uses the last extension of dotted paths', () => {
 		expect(detectKind('/docs/paper.v2.typ')).toBe('typ')
 		expect(detectKind('archive.typ.bak')).toBe('other')
+	})
+})
+
+describe('normalizeExtension', () => {
+	it('strips the leading dot from INode extensions', () => {
+		// INode.extension (via @nextcloud/paths extname) includes the dot
+		expect(normalizeExtension('.typ')).toBe('typ')
+		expect(normalizeExtension('.bib')).toBe('bib')
+	})
+
+	it('accepts extensions without a dot', () => {
+		expect(normalizeExtension('typ')).toBe('typ')
+	})
+
+	it('lowercases the extension', () => {
+		expect(normalizeExtension('.TYP')).toBe('typ')
+		expect(normalizeExtension('.BiB')).toBe('bib')
+	})
+
+	it('handles null, undefined and empty values', () => {
+		expect(normalizeExtension(null)).toBe('')
+		expect(normalizeExtension(undefined)).toBe('')
+		expect(normalizeExtension('')).toBe('')
+	})
+
+	it('handles files without an extension', () => {
+		expect(normalizeExtension('.')).toBe('')
 	})
 })
