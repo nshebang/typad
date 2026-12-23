@@ -7,6 +7,7 @@ namespace OCA\Typad\Tests\Controller;
 use OCA\Typad\Controller\FontsController;
 use OCA\Typad\Service\FontService;
 use OCA\Typad\Tests\Service\InMemoryAppData;
+use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
@@ -64,6 +65,49 @@ final class FontsControllerTest extends TestCase {
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertFalse($response->getData()['admin']);
+	}
+
+	public function testDownloadReturnsAStoredFontForARegularUser(): void {
+		$this->actAs('alice', false);
+		$this->fonts->store('Inter.ttf', 'fontdata');
+		$this->request->method('getParam')->with('name', '')->willReturn('Inter.ttf');
+
+		$response = $this->controller()->download();
+
+		$this->assertInstanceOf(DataDownloadResponse::class, $response);
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('fontdata', $response->render());
+	}
+
+	public function testDownloadServesOtfFontsToo(): void {
+		$this->actAs('alice', false);
+		$this->fonts->store('Mono.otf', 'otfdata');
+		$this->request->method('getParam')->with('name', '')->willReturn('Mono.otf');
+
+		$response = $this->controller()->download();
+
+		$this->assertInstanceOf(DataDownloadResponse::class, $response);
+		$this->assertSame('otfdata', $response->render());
+	}
+
+	public function testDownloadRejectsAnEmptyName(): void {
+		$this->actAs('alice', false);
+		$this->request->method('getParam')->with('name', '')->willReturn('');
+
+		$response = $this->controller()->download();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['ok' => false, 'error' => 'No font name provided'], $response->getData());
+	}
+
+	public function testDownloadReturnsNotFoundForAMissingFont(): void {
+		$this->actAs('alice', false);
+		$this->request->method('getParam')->with('name', '')->willReturn('missing.ttf');
+
+		$response = $this->controller()->download();
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['ok' => false, 'error' => 'Font not found'], $response->getData());
 	}
 
 	public function testUploadRequiresAdmin(): void {

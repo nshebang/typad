@@ -148,7 +148,7 @@
     "tags": [
         {
             "name": "fonts",
-            "description": "Lists, uploads and removes system fonts for the Typst compiler. Listing is open to any logged-in user (so the frontend can decide whether to show the admin-only tab); uploading and deleting require an administrator."
+            "description": "Lists, downloads, uploads and removes system fonts for the Typst compiler. Listing and downloading are open to any logged-in user (the browser-side compiler also needs the fonts); uploading and deleting require an administrator."
         }
     ]
 }

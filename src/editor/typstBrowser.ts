@@ -10,8 +10,59 @@
  * and ?compile=native override the setting for a single page load (used by
  * the test harnesses).
  */
+import { getRequestToken } from '@nextcloud/auth'
+import { fetchSystemFonts, systemFontDownloadUrl } from './fonts'
 import type { CompileFile } from './typst'
 import { preferences } from './useEditorStore'
+
+interface BrowserAdminFont {
+	name: string
+	size: number
+	url: string
+}
+
+interface BrowserFontManifest {
+	version: number
+	requestToken: string
+	fonts: BrowserAdminFont[]
+}
+
+let fontManifest: Promise<BrowserFontManifest> | null = null
+let fontManifestVersion = 0
+
+function getFontManifest(): Promise<BrowserFontManifest> {
+	if (fontManifest === null) {
+		const version = fontManifestVersion
+		const promise = (async () => {
+			const data = await fetchSystemFonts()
+			return {
+				version,
+				requestToken: getRequestToken() ?? '',
+				fonts: data.fonts.map((font) => ({
+					name: font.name,
+					size: font.size,
+					url: systemFontDownloadUrl(font.name),
+				})),
+			}
+		})()
+		promise.catch(() => {
+			if (fontManifest === promise) {
+				fontManifest = null
+			}
+		})
+		fontManifest = promise
+	}
+	return fontManifest
+}
+
+/**
+ * Forget cached admin-font metadata so the next compilation fetches the
+ * current list and the worker rebuilds its compiler if fonts changed.
+ */
+export function reloadBrowserFonts(): void {
+	fontManifest = null
+	fontManifestVersion++
+}
 
 /**
  * URL of the emitted worker bundle (js/typad-typst-worker.mjs). This is a
@@ -24,10 +75,14 @@ function workerScriptUrl(): string {
 			OC?: { filePath?: (app: string, type: string, file: string) => string }
 		}
 	).OC
-	if (oc?.filePath) {
-		return oc.filePath('typad', '', 'js/typad-typst-worker.mjs')
-	}
-	return '/apps/typad/js/typad-typst-worker.mjs'
+	const path = oc?.filePath
+		? oc.filePath('typad', '', 'js/typad-typst-worker.mjs')
+		: '/apps/typad/js/typad-typst-worker.mjs'
+	// OC.filePath has no cache-buster; Nextcloud caches static files for months.
+	const version = typeof __TYPAD_WORKER_VERSION__ !== 'undefined'
+		? __TYPAD_WORKER_VERSION__
+		: ''
+	return version !== '' ? `${path}?v=${encodeURIComponent(version)}` : path
 }
 
 /** Whether browser-side compilation is active for this page load. */
@@ -93,15 +148,35 @@ function getWorker(): Worker {
 	return worker
 }
 
-function compileInWorker(
+async function compileInWorker(
 	format: 'svg' | 'pdf',
 	source: string,
 	files: CompileFile[],
 ): Promise<WorkerResult> {
+	let manifest: BrowserFontManifest
+	try {
+		manifest = await getFontManifest()
+	} catch (error) {
+		// Font metadata is optional: fall back to Typst's default fonts.
+		console.warn(
+			'[typad] could not load admin fonts for browser-side compilation:',
+			error,
+		)
+		manifest = { version: fontManifestVersion, requestToken: '', fonts: [] }
+	}
 	return new Promise((resolve, reject) => {
 		const id = nextMessageId++
 		pending.set(id, { resolve, reject })
-		getWorker().postMessage({ id, type: 'compile', format, source, files })
+		getWorker().postMessage({
+			id,
+			type: 'compile',
+			format,
+			source,
+			files,
+			adminFonts: manifest.fonts,
+			requestToken: manifest.requestToken,
+			fontsRevision: manifest.version,
+		})
 	})
 }
 

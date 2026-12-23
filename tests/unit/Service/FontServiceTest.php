@@ -127,6 +127,26 @@ final class FontServiceTest extends TestCase {
 		$this->assertSame([], $this->fonts->listFonts());
 	}
 
+	public function testReadReturnsTheStoredFontContent(): void {
+		$this->fonts->store('Inter.ttf', 'inter-content');
+
+		$this->assertSame('inter-content', $this->fonts->read('Inter.ttf'));
+	}
+
+	public function testReadSanitizesTheName(): void {
+		$this->fonts->store('evil.ttf', 'font');
+
+		$this->assertSame('font', $this->fonts->read('../../evil.ttf'));
+	}
+
+	public function testReadReturnsNullForMissingOrInvalidNames(): void {
+		$this->fonts->store('Inter.ttf', 'font');
+
+		$this->assertNull($this->fonts->read('missing.ttf'));
+		$this->assertNull($this->fonts->read(''));
+		$this->assertNull($this->fonts->read('<>'));
+	}
+
 	public function testMaterializeWritesFontsToTheTargetDirectory(): void {
 		$this->fonts->store('Inter.ttf', 'inter-content');
 		$this->fonts->store('Mono.otf', 'mono-content');

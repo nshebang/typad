@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/router', () => ({
+	// Like the real generateUrl(): only substitutes {placeholders}, extra params
+	// are not appended as a query string.
 	generateUrl: vi.fn((path: string) => `/index.php${path}`),
 }))
 
@@ -10,6 +12,7 @@ vi.mock('@nextcloud/auth', () => ({
 
 import {
 	deleteSystemFont,
+	fetchSystemFontFile,
 	fetchSystemFonts,
 	uploadSystemFont,
 } from '../../../src/editor/fonts'
@@ -48,6 +51,46 @@ describe('fetchSystemFonts', () => {
 		expect(fetchMock).toHaveBeenCalledWith('/index.php/apps/typad/fonts', {
 			headers: { requesttoken: 'csrf-token' },
 		})
+	})
+})
+
+describe('fetchSystemFontFile', () => {
+	it('downloads the font bytes with the request token', async () => {
+		const bytes = new Uint8Array([1, 2, 3]).buffer
+		fetchMock.mockResolvedValue({
+			ok: true,
+			status: 200,
+			arrayBuffer: async () => bytes,
+		})
+
+		const result = await fetchSystemFontFile('Inter.ttf')
+
+		expect(result).toBe(bytes)
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/index.php/apps/typad/fonts/download?name=Inter.ttf',
+			{ headers: { requesttoken: 'csrf-token' } },
+		)
+	})
+
+	it('encodes the font name in the query string', async () => {
+		fetchMock.mockResolvedValue({
+			ok: true,
+			status: 200,
+			arrayBuffer: async () => new ArrayBuffer(0),
+		})
+
+		await fetchSystemFontFile('My Font #1.ttf')
+
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/index.php/apps/typad/fonts/download?name=My%20Font%20%231.ttf',
+			{ headers: { requesttoken: 'csrf-token' } },
+		)
+	})
+
+	it('throws the server error message', async () => {
+		fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'Font not found' }, 404))
+
+		await expect(fetchSystemFontFile('missing.ttf')).rejects.toThrow('Font not found')
 	})
 })
 
